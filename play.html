@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>แผนที่ภารกิจ หมู่บ้านสุขใจ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Prompt:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#3b2412;--org:#e8711f;--leaf:#3f9b5a;--fd:"Kanit",sans-serif;--fb:"Prompt",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse at 50% 0,#e9f3d6,#a9cf8f 70%) fixed}
+body{font-family:var(--fb);color:var(--ink);overflow-x:hidden}
+.bar{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.95);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:3px solid var(--org);padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.bar b{font-family:var(--fd);font-weight:600}
+.bar input{font:500 17px var(--fb);width:170px;padding:9px 12px;border:2px solid var(--ink);border-radius:12px;background:#fff}
+.bar button{font:600 16px var(--fd);padding:9px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--org);color:#fff;min-height:44px;cursor:pointer}
+.bar button.ghost{background:#fff;color:var(--ink)}
+.bar .msg{width:100%;text-align:center;font-size:14px;color:#b42318}
+/* ฉาก 3 มิติ: แผ่นแผนที่เอียงเหมือนกระดานบนโต๊ะ ป้ายและน้องแคตั้งขึ้น */
+.stage{perspective:1400px;padding:26px 0 10px;overflow:hidden}
+.map{position:relative;max-width:760px;margin:0 auto;container-type:inline-size;aspect-ratio:941/1672;transform-style:preserve-3d;transform:rotateX(9deg);transform-origin:50% 50%;border-radius:18px;box-shadow:0 30px 50px -20px rgba(40,60,20,.55),0 0 0 6px #7a4d24,0 0 0 9px #f6d8a8;background:url(playmap.webp) center/100% 100% no-repeat}
+.map>*{position:absolute}
+.stand{transform-origin:50% 100%;transform:rotateX(-9deg) translateZ(1px)}
+.st{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqw;padding:1cqw 1.5cqw;border:.6cqw solid #fff;border-radius:3cqw;background:linear-gradient(#f58a3a,#d9611a);color:#fff;box-shadow:0 1cqw 0 #8a3c0c,0 2cqw 3cqw rgba(0,0,0,.35);text-align:center;cursor:pointer;font-family:var(--fd);transition:transform .2s;z-index:5}
+.st:active{transform:rotateX(-9deg) scale(.95)}
+.st .t{font-weight:700;font-size:3.9cqw;line-height:1.08;white-space:nowrap;text-shadow:0 .3cqw 0 rgba(0,0,0,.25)}
+.st .t small{display:block;font-weight:600;font-size:2.7cqw}
+.st .s{font-weight:600;font-size:3cqw;line-height:1.1;background:rgba(255,255,255,.95);color:var(--ink);border-radius:5cqw;padding:.5cqw 2.2cqw;display:flex;align-items:center;gap:.8cqw;white-space:nowrap}
+.st .stars{color:#ffc21a;font-size:4cqw;letter-spacing:.2cqw;text-shadow:0 .2cqw 0 #b8670f}
+.st .stars i{font-style:normal;color:#e9dccb;text-shadow:none}
+.st.lock{background:linear-gradient(#a7aeb3,#7d868c);box-shadow:0 1cqw 0 #4c5458,0 2cqw 3cqw rgba(0,0,0,.35)}
+.st.live{animation:pulse 1.6s ease-in-out infinite}
+.st.live .s{background:var(--leaf);color:#fff}
+.st.done{background:linear-gradient(#5fb36f,#3f8f4f);box-shadow:0 1cqw 0 #23592f,0 2cqw 3cqw rgba(0,0,0,.35)}
+@keyframes pulse{0%,100%{box-shadow:0 1cqw 0 #8a3c0c,0 0 0 0 rgba(255,214,120,.95)}50%{box-shadow:0 1cqw 0 #8a3c0c,0 0 0 2.6cqw rgba(255,214,120,0)}}
+/* หมอกปิดด่านที่ยังล็อก */
+.fog{pointer-events:none;z-index:4;transition:opacity 1.8s ease,transform 1.8s ease}
+.fog i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(244,246,248,.92),rgba(236,240,243,.55) 55%,rgba(236,240,243,0));animation:drift 9s ease-in-out infinite alternate}
+.fog.gone{opacity:0;transform:scale(1.35)}
+@keyframes drift{from{transform:translateX(-6%) scale(1)}to{transform:translateX(6%) scale(1.08)}}
+.mist{left:0;right:0;top:4%;height:16%;pointer-events:none;z-index:3;background:radial-gradient(ellipse 40% 50% at 20% 60%,rgba(255,255,255,.45),transparent),radial-gradient(ellipse 45% 55% at 75% 40%,rgba(255,255,255,.35),transparent);animation:mist 14s ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+/* เงาเมฆลอยผ่าน + แสงแดด */
+.cloud{width:60%;height:14%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,40,10,.16),transparent);pointer-events:none;z-index:2;animation:cloud linear infinite}
+@keyframes cloud{from{transform:translateX(-120%)}to{transform:translateX(190%)}}
+.sun{right:-10%;top:-5%;width:70%;height:45%;pointer-events:none;z-index:2;background:conic-gradient(from 200deg at 85% 10%,transparent 0 6deg,rgba(255,240,190,.35) 8deg 13deg,transparent 15deg 22deg,rgba(255,240,190,.28) 24deg 30deg,transparent 32deg 40deg,rgba(255,240,190,.3) 42deg 46deg,transparent 48deg);mix-blend-mode:screen;animation:sun 6s ease-in-out infinite alternate}
+@keyframes sun{from{opacity:.55}to{opacity:1}}
+/* น้องแค */
+.kae{width:12.5%;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:6;transform:translate(-50%,-100%) rotateX(-9deg) translateZ(20px);transform-origin:50% 100%}
+.kae .body{width:100%;transform-origin:50% 100%}
+.kae img{width:100%;display:block;filter:drop-shadow(0 1cqw 1cqw rgba(0,0,0,.35))}
+.kae.walk .body{animation:step .32s ease-in-out infinite alternate}
+.kae:not(.walk) .body{animation:bob 2.2s ease-in-out infinite}
+.kae.flip img{transform:scaleX(-1)}
+.kae .shadow{width:70%;height:2cqw;margin-top:-1.4cqw;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(.6cqw)}
+.kae span{margin-top:-1.8cqw;font:600 2.6cqw var(--fd);color:#fff;background:linear-gradient(#f58a3a,#d9611a);border:.4cqw solid #fff;border-radius:4cqw;padding:.2cqw 1.8cqw;white-space:nowrap;position:relative}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4cqw)}}
+@keyframes step{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-1.6cqw) rotate(5deg)}}
+/* ดอกไม้บานตอนปลดล็อก */
+.bloom{pointer-events:none;z-index:7;width:0;height:0;transform:translateZ(40px)}
+.bloom b{position:absolute;left:0;top:0;width:6.5cqw;height:6.5cqw;filter:drop-shadow(0 .4cqw .4cqw rgba(0,0,0,.25));line-height:1;animation:burst 1.6s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}12%{opacity:1}65%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1) rotate(var(--r));opacity:0}}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.foot{max-width:760px;margin:0 auto;padding:16px 12px 34px;text-align:center;font-size:15px}
+.foot a{color:var(--ink);font-weight:500;margin:0 8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font:500 16px var(--fb);transition:.25s;z-index:50;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.st.live,.kae .body,.fog i,.mist,.cloud,.sun{animation:none!important}canvas#fx{display:none}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="stage" id="stage"><div class="map" id="map">
+  <div class="cloud" style="top:30%;animation-duration:38s"></div>
+  <div class="cloud" style="top:68%;animation-duration:52s;animation-delay:-20s"></div>
+  <div class="sun"></div>
+  <div class="mist"></div>
+  <div class="kae" id="kae" hidden><div class="body"><img src="playkae.png" alt=""></div><div class="shadow"></div><span>น้องแค</span></div>
+</div></div>
+<div class="foot"><a href="leaderboard.html">กระดานอันดับ</a> · <a href="admin.html">สำหรับอาจารย์</a></div>
+<canvas id="fx"></canvas>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const R=/^AKfycb[\w-]{20,120}$/;
+let ID="";
+try{const q=new URLSearchParams(location.search).get("api");if(q&&R.test(q))sessionStorage.setItem("cn-api",q);ID=sessionStorage.getItem("cn-api")||""}catch(e){}
+const URL_=R.test(ID)?"https://script.google.com/macros/s/"+ID+"/exec":"";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const W=941,H=1672,px=(x,y)=>[x/W*100,y/H*100];
+/* box = ป้าย (พิกัดภาพ x0,y0,x1,y1) · fog = พื้นที่หมอกตอนล็อก · w = จุดบนทางเดินที่น้องแคยืน */
+const S=[
+ {key:"c1",c:1,href:"game.html",t:"บท 1",n:"ซุ้มประตูหมู่บ้าน",box:[100,1440,380,1610],fog:[60,1380,560,1672],w:0},
+ {key:"diag",c:2,href:"diagrun.html",t:"ศึกวินิจฉัย",n:"ที่ รพ.สต.",box:[110,1060,350,1200],fog:[0,880,440,1230],w:3},
+ {key:"rank",c:2,href:"rank.html",t:"ศึกประชาคม",n:"ที่ศาลาประชาคม",box:[550,1060,795,1200],fog:[480,880,941,1230],w:4},
+ {key:"c3",c:3,href:"duel.html",t:"บท 3",n:"ลานบ้านมีรั้ว",box:[190,650,425,810],fog:[60,600,941,870],w:9},
+ {key:"c4",c:4,href:"ch4.html",t:"บท 4",n:"ถนนตลาด",box:[95,435,335,565],fog:[0,340,941,620],w:14},
+ {key:"c5",c:5,href:"ch5.html",t:"บท 5",n:"ป่าหมอกชายหมู่บ้าน",box:[195,175,485,290],fog:[0,120,941,340],w:18}
+];
+/* ทางเดินตามเส้นประในภาพ */
+const PATH=[[450,1640],[452,1470],[460,1265],[400,1180],[515,1180],[462,1110],[460,915],[300,845],[140,840],[105,790],[65,705],[110,620],[260,590],[330,560],[407,592],[520,520],[680,465],[760,380],[600,318]];
+let OPEN=null,ME=null,CUR=0;
+const $=id=>document.getElementById(id),map=$("map");
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2800)}
+function best(ids){if(!ME)return null;const v=ids.map(i=>ME.m[i]).filter(Boolean);if(!v.length)return null;return Math.round(v.reduce((a,b)=>a+(+b.best||0),0)/v.length)}
+function starsOf(s){
+  if(!ME)return null;
+  if(s.key==="c1"){const sv=ME.saved||{};if(!(sv.lv>=4))return null;const st=(sv.stars||[]).reduce((a,b)=>a+(b||0),0);return Math.max(1,Math.round(st/4))}
+  return best({diag:["ch2-diag"],rank:["ch2-rank"],c3:["ch3-duel"],c4:["ch4-type","ch4-calc"],c5:["ch5-rdu","ch5-role","ch5-culture"]}[s.key]);
+}
+const isOpen=c=>!!OPEN&&!!(OPEN[c]||OPEN[String(c)]);
+function state(s){const st=starsOf(s);if(st!=null)return["done",st];if(!OPEN)return["wait",0];return[isOpen(s.c)?"live":"lock",0]}
+function place(e,b){const[x0,y0]=px(b[0],b[1]),[x1,y1]=px(b[2],b[3]);Object.assign(e.style,{left:x0+"%",top:y0+"%",width:(x1-x0)+"%",height:(y1-y0)+"%"})}
+/* หมอก */
+S.forEach(s=>{const f=document.createElement("div");f.className="fog gone";place(f,s.fog);
+  for(let i=0;i<5;i++){const b=document.createElement("i");Object.assign(b.style,{left:(i*20-12)+"%",top:(10+(i%2)*25)+"%",width:"55%",height:"75%",animationDelay:(-i*1.7)+"s",animationDuration:(8+i)+"s"});f.appendChild(b)}
+  s.fogEl=f;map.appendChild(f)});
+function draw(){
+  map.querySelectorAll(".st").forEach(e=>e.remove());
+  let cur=-1,last=0;
+  S.forEach((s,i)=>{
+    const [k,st]=state(s);if(k==="live"||k==="done")last=i;if(cur<0&&k==="live")cur=i;
+    s.fogEl.classList.toggle("gone",k!=="lock");
+    const e=document.createElement("button");e.type="button";e.className="st stand "+k;place(e,s.box);
+    e.innerHTML=`<span class="t">${s.t}<small>${s.n}</small></span>`+
+      (k==="lock"?`<span class="s">🔒 ยังไม่เปิด</span>`:k==="live"?`<span class="s">▶ แตะเพื่อเล่น</span>`:k==="wait"?`<span class="s">กำลังโหลด…</span>`:
+      `<span class="s"><span class="stars">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span></span>`);
+    e.setAttribute("aria-label",s.t+" "+s.n);
+    e.onclick=()=>{if(k==="lock"){toast("อาจารย์ยังไม่เปิดด่านนี้");return}if(k==="wait")return;go(s,e)};
+    map.appendChild(e);s.el=e;
+  });
+  CUR=cur>=0?cur:last;
+}
+/* แตะด่าน: น้องแคเดินไปที่ด่านแล้วเข้าเกม */
+let busy=false;
+async function go(s,e){if(busy)return;busy=true;e.style.transform="rotateX(-9deg) scale(1.08)";await walkTo(s.w,true);saveW();location.href=s.href}
+/* น้องแคเดินตามเส้นทาง */
+let kw=null;
+function setK(p){const k=$("kae");k.hidden=false;const[x,y]=px(p[0],p[1]);k.style.left=x+"%";k.style.top=y+"%"}
+function walkTo(target,fast){
+  return new Promise(res=>{
+    const k=$("kae");
+    if(kw==null||RM){kw=target;setK(PATH[target]);return res()}
+    if(kw===target)return setTimeout(res,fast?250:0);
+    const dir=target>kw?1:-1,pts=[];for(let i=kw;i!==target+dir;i+=dir)pts.push(PATH[i]);
+    let seg=0,t=0,last=performance.now();const sp=fast?620:400;
+    k.classList.add("walk");
+    const tick=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
+      let a=pts[seg],b=pts[seg+1];if(!b){k.classList.remove("walk");kw=target;return res()}
+      const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;t+=sp*dt/L;
+      if(t>=1){t=0;seg++;a=pts[seg];b=pts[seg+1]||a}
+      k.classList.toggle("flip",b[0]<a[0]-2);
+      setK([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);requestAnimationFrame(tick)};
+    requestAnimationFrame(tick);
+  });
+}
+function saveW(){try{if(kw!=null)localStorage.setItem("cn-kae-"+ID,String(kw))}catch(e){}}
+addEventListener("pagehide",saveW);
+/* ดอกไม้บาน */
+function bloom(s){
+  const c=document.createElement("div");c.className="bloom";const[x,y]=px((s.box[0]+s.box[2])/2,(s.box[1]+s.box[3])/2);c.style.left=x+"%";c.style.top=y+"%";
+  const F=["#f7a8c4","#ffd166","#ff8fab","#ffffff","#f39a5b","#c8a2f0"];const fl=c=>`<svg viewBox="-10 -10 20 20" width="100%" height="100%">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-5" rx="3.6" ry="5" fill="${c}" stroke="#fff" stroke-width=".6" transform="rotate(${a})"/>`).join("")}<circle r="2.6" fill="#ffb703"/></svg>`;
+  for(let i=0;i<30;i++){const b=document.createElement("b");b.innerHTML=fl(F[i%F.length]);const a=Math.random()*Math.PI*2,d=10+Math.random()*16;
+    b.style.setProperty("--x",Math.cos(a)*d+"cqw");b.style.setProperty("--y",Math.sin(a)*d+"cqw");b.style.setProperty("--r",(Math.random()*240-120)+"deg");b.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(b)}
+  map.appendChild(c);setTimeout(()=>c.remove(),2200);
+}
+/* ด่านที่เพิ่งเปิดใหม่ตั้งแต่เข้าครั้งก่อน: หมอกจางหาย + ดอกไม้บาน */
+function celebrate(){
+  const K="cn-seen-"+ID;let seen=null;try{seen=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
+  const now=S.filter(s=>isOpen(s.c)).map(s=>s.key);
+  try{localStorage.setItem(K,JSON.stringify(now))}catch(e){}
+  if(!seen)return null;const fresh=S.filter(s=>now.includes(s.key)&&!seen.includes(s.key));
+  if(!fresh.length)return null;
+  fresh.forEach(s=>{s.fogEl.classList.remove("gone");void s.fogEl.offsetWidth;setTimeout(()=>{s.fogEl.classList.add("gone");bloom(s)},900)});
+  toast("ด่านใหม่เปิดแล้ว! "+fresh.map(s=>s.t+(s.t.startsWith("บท")?" "+s.n:"")).join(" · "));
+  return fresh[0];
+}
+function focusOn(s){if(s&&s.el)s.el.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"})}
+/* มุมมอง 3 มิติตามตำแหน่งเลื่อนจอ */
+function persp(){const st=$("stage"),r=st.getBoundingClientRect();st.style.perspectiveOrigin=`50% ${innerHeight/2-r.top}px`}
+addEventListener("scroll",persp,{passive:true});addEventListener("resize",persp);persp();
+/* กลีบดอกไม้ ใบไม้ปลิว */
+(function(){if(RM)return;const cv=$("fx"),g=cv.getContext("2d");let w,h,dpr;const P=[];
+  const C=["#f7a8c4","#ffd166","#f39a5b","#9fd18b","#ffffff"];
+  function rs(){dpr=Math.min(2,devicePixelRatio||1);w=cv.width=innerWidth*dpr;h=cv.height=innerHeight*dpr}rs();addEventListener("resize",rs);
+  for(let i=0;i<22;i++)P.push({x:Math.random(),y:Math.random(),s:.6+Math.random()*.8,v:.02+Math.random()*.03,ph:Math.random()*6,c:C[i%C.length],r:Math.random()*6,leaf:i%4===3});
+  let last=performance.now();
+  function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden){requestAnimationFrame(f);return}
+    g.clearRect(0,0,w,h);
+    for(const p of P){p.y+=p.v*dt;p.ph+=dt*1.6;p.r+=dt*1.2;if(p.y>1.05){p.y=-.05;p.x=Math.random()}
+      const x=(p.x+Math.sin(p.ph)*.03)*w,y=p.y*h,z=7*dpr*p.s;
+      g.save();g.translate(x,y);g.rotate(p.r);g.globalAlpha=.85;g.fillStyle=p.c;g.beginPath();
+      if(p.leaf)g.ellipse(0,0,z*1.1,z*.45,0,0,7);else g.ellipse(0,0,z*.7,Math.max(.5,z*.42*Math.abs(Math.cos(p.ph))),0,0,7);
+      g.fill();g.restore()}
+    requestAnimationFrame(f)}
+  requestAnimationFrame(f)})();
+async function postJ(o){const r=await fetch(URL_,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});return r.json()}
+function setMe(sid,j){ME={sid,name:j.name||"",m:j.missions||{},saved:j.saved||{}};try{localStorage.setItem("chn1-sid",sid)}catch(e){}}
+function bar(){
+  const b=$("bar");
+  if(!URL_){b.innerHTML=`<span class="msg">ลิงก์ไม่ครบ กรุณาเปิดจากลิงก์ที่อาจารย์ส่งให้</span>`;return}
+  if(ME){b.innerHTML=`<span>สวัสดี <b>${(ME.name||ME.sid).replace(/[<>&]/g,"")}</b></span><button class="ghost" id="out">เปลี่ยนรหัส</button>`;$("out").onclick=()=>{ME=null;try{localStorage.removeItem("chn1-sid")}catch(e){}bar();draw();walkTo(S[CUR].w,false)};return}
+  b.innerHTML=`<b>รหัสนิสิต</b><input id="sid" inputmode="numeric" autocomplete="off" placeholder="เช่น 66010001"><button id="go">ดูด่านของฉัน</button><span class="msg" id="lmsg" hidden></span>`;
+  const g=async()=>{const v=$("sid").value.replace(/[^0-9A-Za-z]/g,""),m=$("lmsg");if(v.length<5){m.textContent="กรุณากรอกรหัสนิสิต";m.hidden=false;return}
+    $("go").disabled=true;m.hidden=true;
+    try{const j=await postJ({action:"login",sid:v});if(!j.ok)throw new Error(j.error);setMe(v,j);bar();draw();focusOn(S[CUR]);walkTo(S[CUR].w,false).then(saveW)}
+    catch(e){m.textContent=e.message==="not_in_roster"?"ไม่พบรหัสนิสิตนี้ในรายชื่อ ตรวจอีกครั้งหรือแจ้งอาจารย์":"เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง";m.hidden=false;$("go").disabled=false}};
+  $("go").onclick=g;$("sid").onkeydown=e=>{if(e.key==="Enter")g()};
+}
+/* เริ่ม: น้องแคยืนที่เดิมจากครั้งก่อน แล้วเดินไปด่านปัจจุบัน */
+draw();bar();
+try{const p=localStorage.getItem("cn-kae-"+ID);if(p!=null&&+p>=0&&+p<PATH.length)kw=+p}catch(e){}
+setK(PATH[kw==null?0:kw]);if(kw==null)kw=0;
+if(URL_){
+  let sid="";try{sid=localStorage.getItem("chn1-sid")||""}catch(e){}
+  const pOpen=fetch(URL_).then(r=>r.json()).then(j=>{if(j&&j.open)OPEN=j.open;else throw 0}).catch(()=>{OPEN={1:1,2:1,3:1,4:1,5:1}});
+  const pMe=sid?postJ({action:"login",sid}).then(j=>{if(j.ok)setMe(sid,j)}).catch(()=>{}):Promise.resolve();
+  Promise.all([pOpen,pMe]).then(()=>{bar();draw();const f=celebrate();setTimeout(()=>{focusOn(f||S[CUR]);walkTo(S[CUR].w,false).then(saveW)},f?300:500)});
+}
+</script>
+</body>
+</html>
